@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UERM Grading Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#FAF7F0;
+    --surface:#FFFFFF;
+    --surface-2:#F3EEE1;
+    --ink:#14213D;
+    --ink-soft:rgba(20,33,61,0.62);
+    --primary:#0B2545;
+    --primary-soft:#1E4D8C;
+    --gold:#C9A227;
+    --gold-soft:#E4C767;
+    --gold-line: rgba(201,162,39,0.45);
+    --success:#1B7A43;
+    --success-bg:rgba(27,122,67,0.10);
+    --danger:#B3261E;
+    --danger-bg:rgba(179,38,30,0.10);
+    --border:rgba(11,37,69,0.12);
+    --shadow:0 10px 30px rgba(11,37,69,0.09);
+    --font-display:'Libre Baskerville', Georgia, serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  html[data-theme="dark"]{
+    --bg:#081226;
+    --surface:#0F2038;
+    --surface-2:#0B1930;
+    --ink:#EDEFF5;
+    --ink-soft:rgba(237,239,245,0.62);
+    --primary:#1E4D8C;
+    --primary-soft:#3169AC;
+    --gold:#E5C158;
+    --gold-soft:#F0D98A;
+    --gold-line: rgba(229,193,88,0.3);
+    --success:#4ADE80;
+    --success-bg:rgba(74,222,128,0.12);
+    --danger:#FF6B6B;
+    --danger-bg:rgba(255,107,107,0.12);
+    --border:rgba(229,193,88,0.16);
+    --shadow:0 10px 30px rgba(0,0,0,0.45);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background:
+      radial-gradient(1200px 500px at 100% -10%, rgba(201,162,39,0.10), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    transition:background .3s ease, color .3s ease;
+    min-height:100vh;
+  }
+  .app{max-width:1280px;margin:0 auto;padding:0 24px 64px;}
+
+  /* ---------- HEADER ---------- */
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 0 18px;border-bottom:1px solid var(--border);
+    margin-bottom:28px;
+  }
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand .crest{
+    width:46px;height:46px;border-radius:50%;
+    background:var(--surface);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--gold-line);
+    flex-shrink:0;
+    overflow:hidden;
+    position:relative;
+  }
+  .brand .crest img{
+    width:100%;height:100%;object-fit:cover;border-radius:50%;
+    display:block;
+  }
+  .brand .crest .crest-fallback{
+    width:100%;height:100%;border-radius:50%;
+    background:conic-gradient(from 220deg, var(--primary), var(--primary-soft) 40%, var(--gold) 75%, var(--primary));
+    display:flex;align-items:center;justify-content:center;
+    position:absolute;top:0;left:0;
+  }
+  .brand .crest .crest-fallback span{
+    font-family:var(--font-display);color:#fff;font-weight:700;font-size:9px;letter-spacing:.3px;
+    text-align:center;line-height:1.15;text-transform:uppercase;
+  }
+  .brand h1{font-family:var(--font-display);font-size:22px;margin:0;line-height:1.15;letter-spacing:.2px;}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft);letter-spacing:.5px;text-transform:uppercase;}
+  .theme-toggle{
+    display:flex;align-items:center;gap:10px;background:var(--surface);
+    border:1px solid var(--border);padding:6px 6px 6px 14px;border-radius:999px;
+    box-shadow:var(--shadow);
+  }
+  .theme-toggle span{font-size:12px;color:var(--ink-soft);font-weight:600;letter-spacing:.3px;}
+  .switch{
+    width:44px;height:24px;border-radius:999px;background:var(--surface-2);
+    border:1px solid var(--border);position:relative;cursor:pointer;flex-shrink:0;
+  }
+  .switch .knob{
+    position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:linear-gradient(135deg,var(--gold),var(--gold-soft));
+    transition:transform .25s ease;box-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  html[data-theme="dark"] .switch .knob{transform:translateX(20px);}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:start;}
+  @media (max-width:960px){.layout{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:24px;box-shadow:var(--shadow);margin-bottom:24px;
+  }
+  .card h2{
+    font-family:var(--font-display);font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:10px;
+  }
+  .card .sub{font-size:12.5px;color:var(--ink-soft);margin:0 0 18px;}
+  .eyebrow{
+    font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);
+    font-weight:700;margin-bottom:6px;display:block;
+  }
+
+  /* ---------- FORM ELEMENTS ---------- */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  @media (max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+  label.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-soft);font-weight:600;}
+  input[type="text"], input[type="number"]{
+    font-family:var(--font-body);font-size:14px;padding:10px 12px;border-radius:10px;
+    border:1px solid var(--border);background:var(--surface-2);color:var(--ink);
+    outline:none;transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type="text"]:focus, input[type="number"]:focus{
+    border-color:var(--primary-soft);box-shadow:0 0 0 3px rgba(30,77,140,0.15);
+  }
+  input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-bg);}
+
+  /* ---------- TABS ---------- */
+  .tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;background:var(--surface-2);padding:6px;border-radius:12px;}
+  .tab-btn{
+    flex:1;min-width:110px;padding:10px 12px;border:none;background:transparent;color:var(--ink-soft);
+    font-family:var(--font-body);font-weight:700;font-size:12.5px;letter-spacing:.3px;border-radius:9px;cursor:pointer;
+    transition:all .15s ease;text-transform:uppercase;
+  }
+  .tab-btn.active{background:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(11,37,69,0.25);}
+  html[data-theme="dark"] .tab-btn.active{background:var(--gold);color:#0B1930;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- COMPONENT ROW ---------- */
+  .comp-row{
+    border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:var(--surface);
+  }
+  .comp-row-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .comp-row-head .name{font-weight:700;font-size:13.5px;}
+  .comp-row-head .weight{font-size:11px;color:var(--gold);font-weight:700;background:var(--surface-2);padding:3px 9px;border-radius:999px;}
+  .mode-toggle{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px;border:1px solid var(--border);}
+  .mode-toggle button{
+    border:none;background:transparent;padding:5px 12px;font-size:11px;font-weight:700;border-radius:999px;cursor:pointer;
+    color:var(--ink-soft);letter-spacing:.3px;text-transform:uppercase;
+  }
+  .mode-toggle button.active{background:var(--primary-soft);color:#fff;}
+  .comp-inputs{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;}
+  .comp-inputs .field{min-width:110px;flex:1;}
+  .comp-result{
+    font-family:var(--font-mono);font-weight:600;font-size:20px;color:var(--primary);
+    min-width:90px;text-align:right;
+  }
+  html[data-theme="dark"] .comp-result{color:var(--gold);}
+  .comp-result small{display:block;font-family:var(--font-body);font-size:10px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;text-align:right;}
+
+  .period-total{
+    display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:14px 18px;
+    background:var(--surface-2);border-radius:12px;border:1px dashed var(--gold-line);
+  }
+  .period-total .label{font-size:12.5px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;}
+  .period-total .value{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--primary);}
+  html[data-theme="dark"] .period-total .value{color:var(--gold);}
+
+  /* ---------- ACTIONS ---------- */
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+  button.btn{
+    font-family:var(--font-body);font-weight:700;font-size:13px;padding:11px 18px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--ink);cursor:pointer;transition:all .15s ease;letter-spacing:.2px;
+  }
+  button.btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(11,37,69,0.12);}
+  button.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary-soft));color:#fff;border:none;}
+  button.btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold-soft));color:#1a1400;border:none;}
+  button.btn.danger{color:var(--danger);}
+
+  /* ---------- GRADE CARD (signature element) ---------- */
+  .gradecard-wrap{position:sticky;top:20px;}
+  .gradecard{
+    position:relative;background:
+      linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+    border:1px solid var(--gold-line);border-radius:18px;padding:26px 24px 22px;
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .gradecard::before{
+    content:"";position:absolute;inset:8px;border:1px solid var(--gold-line);border-radius:12px;pointer-events:none;
+  }
+  .gradecard .seal{
+    position:absolute;top:-18px;right:-18px;width:92px;height:92px;border-radius:50%;
+    background:conic-gradient(from 210deg, var(--gold), var(--gold-soft) 35%, var(--primary) 70%, var(--gold));
+    display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,0.25);
+  }
+  .gradecard .seal-inner{
+    width:70px;height:70px;border-radius:50%;background:var(--primary);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;color:#fff;border:2px solid var(--gold-soft);
+  }
+  .gradecard .seal-inner .num{font-family:var(--font-mono);font-size:20px;font-weight:700;line-height:1;}
+  .gradecard .seal-inner .lbl{font-size:8px;letter-spacing:.6px;text-transform:uppercase;margin-top:2px;opacity:.85;}
+  .gradecard h3{font-family:var(--font-display);font-size:16px;margin:0 0 2px;padding-right:70px;}
+  .gradecard .student-meta{font-size:12px;color:var(--ink-soft);margin-bottom:16px;line-height:1.5;padding-right:60px;}
+  .gc-row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--border);}
+  .gc-row .k{font-size:12.5px;color:var(--ink-soft);font-weight:600;}
+  .gc-row .v{font-family:var(--font-mono);font-size:15px;font-weight:600;}
+  .gc-final{
+    margin-top:14px;padding:16px;border-radius:12px;background:var(--primary);color:#fff;text-align:center;
+  }
+  html[data-theme="dark"] .gc-final{background:linear-gradient(135deg,#0B1930,#132A4D);border:1px solid var(--gold-line);}
+  .gc-final .label{font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.8;}
+  .gc-final .big{font-family:var(--font-mono);font-size:38px;font-weight:700;margin:4px 0;}
+  .gc-final .num-grade{font-size:13px;opacity:.9;}
+  .remark-badge{
+    display:inline-block;margin-top:10px;padding:6px 18px;border-radius:999px;font-weight:800;font-size:12.5px;
+    letter-spacing:1px;
+  }
+  .remark-badge.pass{background:var(--success-bg);color:var(--success);}
+  .remark-badge.fail{background:var(--danger-bg);color:var(--danger);}
+  .gc-actions{display:flex;gap:8px;margin-top:16px;}
+  .gc-actions button{flex:1;}
+
+  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+  .note-box{
+    font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+    color:var(--ink-soft);margin-top:6px;
+  }
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{position:absolute;top:0;left:0;width:100%;}
+    .gc-actions{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="crest">
+        <!-- Replace the src below with your actual UERM logo file (e.g. "uerm-logo.png") -->
+        <img src="uerm logo.png" alt="UERM Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="crest-fallback" style="display:none;">
+          <span>UERM<br>LOGO</span>
+        </div>
+      </div>
+      <div>
+        <h1>UERM Grading Calculator</h1>
+        <p>University of the East Ramon Magsaysay &mdash; Grade Computation Dashboard</p>
+      </div>
+    </div>
+    <div class="theme-toggle">
+      <span id="themeLabel">Light</span>
+      <div class="switch" id="themeSwitch" role="button" aria-label="Toggle dark mode"><div class="knob"></div></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- MAIN COLUMN -->
+    <div>
+      <!-- STUDENT INFO -->
+      <div class="card">
+        <span class="eyebrow">Step 1</span>
+        <h2>Student Information</h2>
+        <p class="sub">These details appear on your results summary and printout.</p>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <label class="field">Student Name
+            <input type="text" id="stuName" placeholder="Juan Dela Cruz">
+          </label>
+          <label class="field">Student Number
+            <input type="text" id="stuNo" placeholder="2023-00123">
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">Course / Program
+            <input type="text" id="stuCourse" placeholder="BS Nursing">
+          </label>
+          <label class="field">Year Level
+            <input type="text" id="stuYear" placeholder="2nd Year">
+          </label>
+          <label class="field">Section
+            <input type="text" id="stuSection" placeholder="2A">
+          </label>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <label class="field">Subject
+            <input type="text" id="stuSubject" placeholder="Anatomy & Physiology">
+          </label>
+        </div>
+      </div>
+
+      <!-- GRADING PERIODS -->
+      <div class="card">
+        <span class="eyebrow">Step 2</span>
+        <h2>Grading Periods</h2>
+        <p class="sub">Enter scores per component. Toggle % or Raw Score for each item &mdash; raw scores auto-transmute using the MPL formula.</p>
+
+        <div class="tabs" id="periodTabs">
+          <button class="tab-btn active" data-tab="prelim">Preliminary</button>
+          <button class="tab-btn" data-tab="midterm">Midterm</button>
+          <button class="tab-btn" data-tab="prefinal">Prefinal</button>
+          <button class="tab-btn" data-tab="finalexam">Final Exam</button>
+        </div>
+
+        <div id="periodPanels"></div>
+      </div>
+
+      <div class="card">
+        <div class="actions">
+          <button class="btn danger" id="btnClear">Clear All</button>
+          <button class="btn" id="btnPrint">🖨 Print Results</button>
+          <button class="btn primary" id="btnPdf">⬇ Download as PDF</button>
+        </div>
+        <p class="hint" style="margin-top:12px;">Conversion table used below is the department default (97&ndash;100 = 1.00 down to Below 75 = 5.00). If your instructor provides an official table, this is where you'd swap it in.</p>
+      </div>
+    </div>
+
+    <!-- SIDEBAR: RESULTS -->
+    <div class="gradecard-wrap">
+      <div class="gradecard" id="printArea">
+        <div class="seal">
+          <div class="seal-inner">
+            <div class="num" id="sealNum">&mdash;</div>
+            <div class="lbl">Grade</div>
+          </div>
+        </div>
+        <h3>Results Summary</h3>
+        <div class="student-meta" id="metaLine">Fill in student information above.</div>
+
+        <div class="gc-row"><span class="k">Preliminary Grade</span><span class="v" id="rPrelim">&mdash;</span></div>
+        <div class="gc-row"><span class="k">Midterm Grade</span><span class="v" id="rMidterm">&mdash;</span></div>
+        <div class="gc-row"><span class="k">Prefinal Grade</span><span class="v" id="rPrefinal">&mdash;</span></div>
+        <div class="gc-row"><span class="k">Final Examination</span><span class="v" id="rFinalExam">&mdash;</span></div>
+
+        <div class="gc-final">
+          <div class="label">Final Course Grade</div>
+          <div class="big" id="rFinalCourse">&mdash;</div>
+          <div class="num-grade">Numerical Grade: <strong id="rNumGrade">&mdash;</strong></div>
+          <div id="rRemark"></div>
+        </div>
+
+        <div class="gc-actions">
+          <button class="btn" id="btnPrint2">Print</button>
+          <button class="btn primary" id="btnPdf2">Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+const COMPONENTS = [
+  {key:'unitTests',   label:'Unit Tests',                         weight:0.10},
+  {key:'practical',   label:'Practical Test / Exam',              weight:0.15},
+  {key:'performance', label:'Performance / Authentic Tasks (Lab, FGD)', weight:0.15},
+  {key:'postlab',     label:'Post-Lab Activities (Quiz, Worksheets)', weight:0.05},
+  {key:'postlecture', label:'Post-Lecture Assessments',           weight:0.05},
+  {key:'major',       label:'Major Examination',                  weight:0.50},
+];
+const PERIODS = [
+  {key:'prelim',   label:'Preliminary', weight:0.30},
+  {key:'midterm',  label:'Midterm',     weight:0.30},
+  {key:'prefinal', label:'Prefinal',    weight:0.30},
+];
+const CONVERSION = [
+  {min:97, max:100.001, grade:1.00},
+  {min:94, max:97,      grade:1.25},
+  {min:91, max:94,      grade:1.50},
+  {min:88, max:91,      grade:1.75},
+  {min:85, max:88,      grade:2.00},
+  {min:83, max:85,      grade:2.25},
+  {min:80, max:83,      grade:2.50},
+  {min:77, max:80,      grade:2.75},
+  {min:75, max:77,      grade:3.00},
+  {min:-Infinity, max:75, grade:5.00},
+];
+
+/* ============ STATE ============ */
+function freshComponentState(){ return {mode:'percent', percent:'', raw:'', total:''}; }
+const state = {
+  student:{name:'',no:'',course:'',year:'',section:'',subject:''},
+  periods:{
+    prelim:  Object.fromEntries(COMPONENTS.map(c=>[c.key, freshComponentState()])),
+    midterm: Object.fromEntries(COMPONENTS.map(c=>[c.key, freshComponentState()])),
+    prefinal:Object.fromEntries(COMPONENTS.map(c=>[c.key, freshComponentState()])),
+  },
+  finalExam: freshComponentState(),
+};
+
+/* ============ MATH ============ */
+function clamp(v,min,max){ return Math.min(max, Math.max(min, v)); }
+
+function transmute(raw, total){
+  raw = Number(raw); total = Number(total);
+  if(!total || total<=0) return null;
+  raw = clamp(raw, 0, total);
+  const mpl = total*0.65;
+  if(total - mpl === 0) return null;
+  const t = ((raw - mpl)*25)/(total-mpl) + 75;
+  return clamp(t, 0, 100);
+}
+
+function componentValue(c){
+  if(c.mode==='percent'){
+    const p = Number(c.percent);
+    if(c.percent==='' || isNaN(p)) return null;
+    return clamp(p,0,100);
+  } else {
+    if(c.raw==='' || c.total==='') return null;
+    return transmute(c.raw, c.total);
+  }
+}
+
+function periodGrade(periodKey){
+  const comps = state.periods[periodKey];
+  let sum = 0, hasAny=false;
+  for(const c of COMPONENTS){
+    const v = componentValue(comps[c.key]);
+    const used = v===null ? 0 : v;
+    if(v!==null) hasAny = true;
+    sum += used*c.weight;
+  }
+  return hasAny ? sum : null;
+}
+
+function finalExamValue(){
+  return componentValue(state.finalExam);
+}
+
+function numericalGrade(pct){
+  for(const row of CONVERSION){
+    if(pct>=row.min && pct<row.max) return row.grade;
+  }
+  return 5.00;
+}
+
+/* ============ RENDER: PERIOD PANELS ============ */
+const periodPanels = document.getElementById('periodPanels');
+
+function componentRowHTML(periodKey, comp){
+  const s = state.periods[periodKey][comp.key];
+  return `
+  <div class="comp-row" data-period="${periodKey}" data-comp="${comp.key}">
+    <div class="comp-row-head">
+      <span class="name">${comp.label}</span>
+      <span class="weight">${Math.round(comp.weight*100)}% weight</span>
+      <div class="mode-toggle" data-role="mode-toggle">
+        <button type="button" data-mode="percent" class="${s.mode==='percent'?'active':''}">%</button>
+        <button type="button" data-mode="raw" class="${s.mode==='raw'?'active':''}">Raw</button>
+      </div>
+    </div>
+    <div class="comp-inputs">
+      ${s.mode==='percent' ? `
+        <label class="field" style="flex:1;">Percentage Score
+          <input type="number" data-role="percent" min="0" max="100" step="0.01" value="${s.percent}" placeholder="0–100">
+        </label>
+      `:`
+        <label class="field">Raw Score
+          <input type="number" data-role="raw" min="0" step="0.01" value="${s.raw}" placeholder="e.g. 42">
+        </label>
+        <label class="field">Total Items
+          <input type="number" data-role="total" min="1" step="0.01" value="${s.total}" placeholder="e.g. 50">
+        </label>
+      `}
+      <div class="comp-result">
+        <small>Computed</small>
+        <span data-role="computed">&mdash;</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function periodPanelHTML(period){
+  const rows = COMPONENTS.map(c=>componentRowHTML(period.key,c)).join('');
+  return `
+  <div class="tab-panel" data-panel="${period.key}">
+    ${rows}
+    <div class="period-total">
+      <span class="label">${period.label} Grade &middot; ${Math.round(period.weight*100)}% of course</span>
+      <span class="value" data-role="period-total">&mdash;</span>
+    </div>
+  </div>`;
+}
+
+function finalExamPanelHTML(){
+  const s = state.finalExam;
+  return `
+  <div class="tab-panel" data-panel="finalexam">
+    <div class="comp-row" data-period="finalexam" data-comp="finalexam">
+      <div class="comp-row-head">
+        <span class="name">Final Examination</span>
+        <span class="weight">10% of course grade</span>
+        <div class="mode-toggle" data-role="mode-toggle">
+          <button type="button" data-mode="percent" class="${s.mode==='percent'?'active':''}">%</button>
+          <button type="button" data-mode="raw" class="${s.mode==='raw'?'active':''}">Raw</button>
+        </div>
+      </div>
+      <div class="comp-inputs">
+        ${s.mode==='percent' ? `
+          <label class="field" style="flex:1;">Percentage Score
+            <input type="number" data-role="percent" min="0" max="100" step="0.01" value="${s.percent}" placeholder="0–100">
+          </label>
+        `:`
+          <label class="field">Raw Score
+            <input type="number" data-role="raw" min="0" step="0.01" value="${s.raw}" placeholder="e.g. 85">
+          </label>
+          <label class="field">Total Items
+            <input type="number" data-role="total" min="1" step="0.01" value="${s.total}" placeholder="e.g. 100">
+          </label>
+        `}
+        <div class="comp-result">
+          <small>Computed</small>
+          <span data-role="computed">&mdash;</span>
+        </div>
+      </div>
+    </div>
+    <div class="note-box">The Final Examination is entered on its own because it contributes a flat 10% to your Final Course Grade &mdash; it isn't broken down into sub-components like the three grading periods.</div>
+  </div>`;
+}
+
+function renderPanels(){
+  periodPanels.innerHTML =
+    PERIODS.map(periodPanelHTML).join('') + finalExamPanelHTML();
+  // restore active tab
+  document.querySelectorAll('.tab-panel').forEach(p=>{
+    p.classList.toggle('active', p.dataset.panel===activeTab);
+  });
+  wireInputs();
+  recalcAll();
+}
+
+/* ============ TABS ============ */
+let activeTab = 'prelim';
+document.getElementById('periodTabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  activeTab = btn.dataset.tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.dataset.panel===activeTab));
+});
+
+/* ============ WIRE INPUTS ============ */
+function getStateRef(periodKey, compKey){
+  if(periodKey==='finalexam') return state.finalExam;
+  return state.periods[periodKey][compKey];
+}
+
+function wireInputs(){
+  periodPanels.querySelectorAll('.comp-row').forEach(row=>{
+    const periodKey = row.dataset.period;
+    const compKey = row.dataset.comp;
+    const ref = getStateRef(periodKey, compKey);
+
+    row.querySelectorAll('[data-role="mode-toggle"] button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        ref.mode = btn.dataset.mode;
+        renderPanels();
+      });
+    });
+
+    const percentInput = row.querySelector('[data-role="percent"]');
+    if(percentInput){
+      percentInput.addEventListener('input', ()=>{
+        let v = percentInput.value;
+        ref.percent = v;
+        if(v!=='' && (Number(v)<0 || Number(v)>100)){
+          percentInput.classList.add('invalid');
+        } else percentInput.classList.remove('invalid');
+        recalcAll();
+      });
+    }
+    const rawInput = row.querySelector('[data-role="raw"]');
+    const totalInput = row.querySelector('[data-role="total"]');
+    if(rawInput){
+      rawInput.addEventListener('input', ()=>{
+        ref.raw = rawInput.value;
+        const t = Number(ref.total);
+        if(ref.total!=='' && Number(ref.raw) > t){
+          rawInput.classList.add('invalid');
+        } else rawInput.classList.remove('invalid');
+        recalcAll();
+      });
+    }
+    if(totalInput){
+      totalInput.addEventListener('input', ()=>{
+        ref.total = totalInput.value;
+        if(Number(ref.total) <= 0 && ref.total!==''){
+          totalInput.classList.add('invalid');
+        } else totalInput.classList.remove('invalid');
+        recalcAll();
+      });
+    }
+  });
+}
+
+/* ============ RECALC & DISPLAY ============ */
+function fmt(n, d=2){ return (n===null || n===undefined || isNaN(n)) ? '—' : n.toFixed(d); }
+
+function recalcAll(){
+  // per-row computed values
+  periodPanels.querySelectorAll('.comp-row').forEach(row=>{
+    const periodKey = row.dataset.period;
+    const compKey = row.dataset.comp;
+    const ref = getStateRef(periodKey, compKey);
+    const v = componentValue(ref);
+    const out = row.querySelector('[data-role="computed"]');
+    out.textContent = v===null ? '—' : fmt(v)+'%';
+  });
+
+  // period totals
+  const grades = {};
+  PERIODS.forEach(p=>{
+    grades[p.key] = periodGrade(p.key);
+    const panel = periodPanels.querySelector(`.tab-panel[data-panel="${p.key}"] [data-role="period-total"]`);
+    if(panel) panel.textContent = grades[p.key]===null ? '—' : fmt(grades[p.key])+'%';
+  });
+  const feVal = finalExamValue();
+
+  const havePrelim = grades.prelim!==null;
+  const haveMidterm = grades.midterm!==null;
+  const havePrefinal = grades.prefinal!==null;
+  const haveFinalExam = feVal!==null;
+
+  let finalCourseGrade = null;
+  if(havePrelim || haveMidterm || havePrefinal || haveFinalExam){
+    finalCourseGrade =
+      (grades.prelim||0)*0.30 +
+      (grades.midterm||0)*0.30 +
+      (grades.prefinal||0)*0.30 +
+      (feVal||0)*0.10;
+  }
+
+  // sidebar
+  document.getElementById('rPrelim').textContent = havePrelim ? fmt(grades.prelim)+'%' : '—';
+  document.getElementById('rMidterm').textContent = haveMidterm ? fmt(grades.midterm)+'%' : '—';
+  document.getElementById('rPrefinal').textContent = havePrefinal ? fmt(grades.prefinal)+'%' : '—';
+  document.getElementById('rFinalExam').textContent = haveFinalExam ? fmt(feVal)+'%' : '—';
+
+  const fcEl = document.getElementById('rFinalCourse');
+  const ngEl = document.getElementById('rNumGrade');
+  const remarkEl = document.getElementById('rRemark');
+  const sealEl = document.getElementById('sealNum');
+
+  if(finalCourseGrade===null){
+    fcEl.textContent = '—';
+    ngEl.textContent = '—';
+    remarkEl.innerHTML = '';
+    sealEl.textContent = '—';
+  } else {
+    fcEl.textContent = fmt(finalCourseGrade)+'%';
+    const ng = numericalGrade(finalCourseGrade);
+    ngEl.textContent = ng.toFixed(2);
+    sealEl.textContent = ng.toFixed(2);
+    const passed = finalCourseGrade >= 75;
+    remarkEl.innerHTML = `<span class="remark-badge ${passed?'pass':'fail'}">${passed?'PASSED':'FAILED'}</span>`;
+  }
+
+  // student meta line
+  const s = state.student;
+  const parts = [];
+  if(s.name) parts.push(`<strong>${escapeHtml(s.name)}</strong>`);
+  if(s.no) parts.push(escapeHtml(s.no));
+  const line2 = [s.course, s.year, s.section].filter(Boolean).map(escapeHtml).join(' &middot; ');
+  const meta = document.getElementById('metaLine');
+  if(parts.length || line2 || s.subject){
+    meta.innerHTML = (parts.length?parts.join(' &middot; ')+'<br>':'') +
+      (line2?line2+'<br>':'') + (s.subject?escapeHtml(s.subject):'');
+  } else {
+    meta.textContent = 'Fill in student information above.';
+  }
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ============ STUDENT INFO WIRING ============ */
+const studentFields = [
+  ['stuName','name'],['stuNo','no'],['stuCourse','course'],
+  ['stuYear','year'],['stuSection','section'],['stuSubject','subject']
+];
+studentFields.forEach(([id,key])=>{
+  document.getElementById(id).addEventListener('input', e=>{
+    state.student[key] = e.target.value;
+    recalcAll();
+  });
+});
+
+/* ============ THEME TOGGLE ============ */
+const themeSwitch = document.getElementById('themeSwitch');
+const themeLabel = document.getElementById('themeLabel');
+themeSwitch.addEventListener('click', ()=>{
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  themeLabel.textContent = isDark ? 'Light' : 'Dark';
+});
+
+/* ============ CLEAR ALL ============ */
+document.getElementById('btnClear').addEventListener('click', ()=>{
+  if(!confirm('Clear all entered data? This cannot be undone.')) return;
+  state.student = {name:'',no:'',course:'',year:'',section:'',subject:''};
+  studentFields.forEach(([id])=> document.getElementById(id).value = '');
+  PERIODS.forEach(p=>{
+    state.periods[p.key] = Object.fromEntries(COMPONENTS.map(c=>[c.key, freshComponentState()]));
+  });
+  state.finalExam = freshComponentState();
+  renderPanels();
+});
+
+/* ============ PRINT ============ */
+function doPrint(){ window.print(); }
+document.getElementById('btnPrint').addEventListener('click', doPrint);
+document.getElementById('btnPrint2').addEventListener('click', doPrint);
+
+/* ============ PDF DOWNLOAD ============ */
+async function doPdf(){
+  const target = document.getElementById('printArea');
+  const canvas = await html2canvas(target, {scale:2, backgroundColor:null});
+  const imgData = canvas.toDataURL('image/png');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({orientation:'portrait', unit:'pt', format:'a4'});
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const ratio = canvas.width / canvas.height;
+  const imgWidth = pageWidth - 80;
+  const imgHeight = imgWidth / ratio;
+  pdf.setFontSize(14);
+  pdf.text('UERM Grading Calculator — Results', 40, 40);
+  pdf.addImage(imgData, 'PNG', 40, 60, imgWidth, imgHeight);
+  const name = state.student.name ? state.student.name.replace(/\s+/g,'_') : 'results';
+  pdf.save(`UERM_Grade_${name}.pdf`);
+}
+document.getElementById('btnPdf').addEventListener('click', doPdf);
+document.getElementById('btnPdf2').addEventListener('click', doPdf);
+
+/* ============ INIT ============ */
+renderPanels();
+</script>
+</body>
+</html>
